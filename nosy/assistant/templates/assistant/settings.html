@@ -1,0 +1,104 @@
+{% extends 'layout.html' %} {% block css %} {% endblock %}
+{% block content %}
+
+    <v-card class="ma-2 mt-12 w-100 h-100">
+        <v-toolbar>
+            <v-toolbar-title>Assistant</v-toolbar-title>
+        </v-toolbar>
+        <v-card-text style="max-width:640px">
+            <v-alert v-if="!item.telegram_linked" type="info" variant="tonal" class="mb-6">
+                Telegram is not linked yet, so reminders and the morning brief have nowhere to go.
+            </v-alert>
+            <v-text-field label="Time zone" v-model="item.timezone" hint="For example Europe/Berlin"
+                          persistent-hint class="mb-4"></v-text-field>
+            <v-text-field label="Morning brief at" v-model="item.brief_at" type="time" clearable
+                          hint="Leave empty for no brief" persistent-hint class="mb-4"></v-text-field>
+            <v-text-field label="Calendar link" v-model="item.calendar_url" clearable
+                          hint="The private iCal address from your calendar's settings. Read only."
+                          persistent-hint class="mb-4"></v-text-field>
+            <v-btn color="primary" variant="elevated" @click="save">Save</v-btn>
+
+            <v-divider class="my-8"></v-divider>
+            <div class="text-title-medium mb-2">Conversation history</div>
+            <p class="text-medium-emphasis mb-4">
+                The assistant rereads your recent messages. Forgetting a memory does not remove
+                what you said in chat; clearing the history does.
+            </p>
+            <v-btn variant="tonal" @click="clearHistory">Clear history</v-btn>
+
+            <v-divider class="my-8"></v-divider>
+            <div class="text-title-medium mb-2">Automations</div>
+            <p class="text-medium-emphasis mb-4">
+                Tools like n8n can post to <code>${ origin }/events</code> with a token.
+                Send JSON with <code>type</code> (notify, remember or ask) and <code>text</code>.
+            </p>
+            <v-alert v-if="token" type="success" variant="tonal" class="mb-4">
+                Copy this token now. It is not shown again.
+                <div class="mt-2"><code>${ token }</code></div>
+            </v-alert>
+            <v-btn variant="tonal" class="mr-2" @click="newToken">
+                ${ item.events_token_set ? 'Replace token' : 'Create token' }
+            </v-btn>
+            <v-btn v-if="item.events_token_set" variant="text" color="error" @click="revokeToken">Revoke</v-btn>
+        </v-card-text>
+    </v-card>
+
+    <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
+        ${snackMessage}
+    </v-snackbar>
+
+{% endblock %} {% block js %}
+    <script>
+        const {createApp} = Vue;
+        const {createVuetify} = Vuetify;
+
+        const vuetify = createVuetify(config.vuetifyConfig);
+
+        window.app = createApp({
+            mixins: [layoutMixin],
+            data() {
+                return {
+                    snackBar: false,
+                    snackMessage: "",
+                    token: "",
+                    origin: window.location.origin,
+                    item: {timezone: "UTC", brief_at: "", calendar_url: "", telegram_linked: true, events_token_set: false},
+                };
+            },
+            delimiters: config.delimiters,
+            mounted() {
+                axios.get('/api/assistant').then(res => { this.item = res.data; });
+            },
+            methods: {
+                save() {
+                    axios.post('/api/assistant', {item: this.item})
+                        .then(res => { this.item = res.data.item; this.showSnack(res.data.message); })
+                        .catch(err => this.showSnack(err.response?.data?.message || 'Could not save.'));
+                },
+                clearHistory() {
+                    axios.post('/api/assistant/history/clear', {})
+                        .then(res => this.showSnack(res.data.message));
+                },
+                newToken() {
+                    axios.post('/api/assistant/token', {}).then(res => {
+                        this.token = res.data.token;
+                        this.item.events_token_set = true;
+                    });
+                },
+                revokeToken() {
+                    axios.delete('/api/assistant/token').then(res => {
+                        this.token = "";
+                        this.item.events_token_set = false;
+                        this.showSnack(res.data.message);
+                    });
+                },
+                showSnack(message) {
+                    this.snackMessage = message;
+                    this.snackBar = true;
+                },
+            },
+        });
+        registerStkComponents(app);
+        app.use(vuetify).mount("#app");
+    </script>
+{% endblock %}

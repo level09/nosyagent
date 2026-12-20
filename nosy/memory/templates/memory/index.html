@@ -1,0 +1,197 @@
+{% extends 'layout.html' %} {% block css %} {% endblock %}
+{% block content %}
+
+    <v-card class="ma-2 mt-12 w-100 h-100">
+        <v-toolbar>
+            <v-toolbar-title>Memories</v-toolbar-title>
+            <v-spacer></v-spacer>
+        </v-toolbar>
+        <v-card-text>
+
+            <v-data-table-server
+            :items="items"
+            :items-length="itemsLength"
+            :headers="headers"
+            :page="options.page"
+            :items-per-page="options.itemsPerPage"
+            @update:options="refresh"
+            hover
+            >
+
+                <template v-slot:top>
+                    <v-toolbar class="mb-4" dense elevation="0" color="transparent">
+                        <v-text-field
+                            v-model="search"
+                            density="compact"
+                            label="Search"
+                            prepend-inner-icon="ti ti-search"
+                            variant="outlined"
+                            hide-details
+                            single-line
+                            class="mr-4"
+                            style="max-width:320px"
+                            @update:model-value="refresh()"
+                        ></v-text-field>
+                        <v-btn class="ml-auto" @click="createItem" size="small" color="primary" variant="elevated">
+                            <template v-slot:prepend><i class="ti ti-plus"></i></template>
+                            Add Memory
+                        </v-btn>
+                    </v-toolbar>
+                </template>
+
+                <template v-slot:item.verified="{ item }">
+                    <v-chip v-if="item.verified" size="small" color="success" variant="tonal">Confirmed</v-chip>
+                    <v-chip v-else size="small" variant="tonal">Assistant's note</v-chip>
+                </template>
+
+                <template v-slot:item.actions="{ item }">
+                    <v-icon v-if="!item.verified" small class="mr-2" title="Confirm" @click="confirmItem(item)">ti ti-check</v-icon>
+                    <v-icon small class="mr-2" @click="editItem(item)">ti ti-pencil</v-icon>
+                    <v-icon small @click="deleteItem(item)">ti ti-trash</v-icon>
+                </template>
+
+            </v-data-table-server>
+
+        </v-card-text>
+    </v-card>
+
+
+    <!--Edit Dialog-->
+    <v-dialog v-model="edialog" width="660">
+        <v-card v-if="edialog">
+            <v-toolbar>
+                <v-toolbar-title>${eidialog_title}</v-toolbar-title>
+                <template v-slot:append>
+                    <v-btn @click="edialog=false" size="small" icon="ti ti-x" variant="text"></v-btn>
+                </template>
+            </v-toolbar>
+            <v-card-text>
+                <v-textarea label="What should be remembered" v-model="eitem.content" rows="4" required></v-textarea>
+            </v-card-text>
+            <v-card-actions>
+                <v-spacer></v-spacer>
+                <v-btn color="primary" @click="saveItem" variant="elevated">Save</v-btn>
+            </v-card-actions>
+        </v-card>
+    </v-dialog>
+
+    <v-snackbar size="small" class="d-flex" v-model="snackBar" rounded="pill" elevation="25">
+        ${snackMessage}
+        <template v-slot:actions>
+            <v-btn @click="snackBar=false" icon="ti ti-x" class="ml-auto" size="small" variant="text"></v-btn>
+        </template>
+    </v-snackbar>
+
+{% endblock %} {% block js %}
+
+    <script>
+        const {createApp, toRaw} = Vue;
+        const {createVuetify} = Vuetify;
+
+        const vuetify = createVuetify(config.vuetifyConfig);
+
+        window.app = createApp({
+            mixins: [layoutMixin],
+            data() {
+                return {
+                    errors: "",
+                    snackBar: false,
+                    snackMessage: "",
+                    search: "",
+                    items: [],
+                    itemsLength: 0,
+                    options: {
+                        page: 1,
+                        itemsPerPage: 25
+                    },
+                    headers: [
+                        {title: 'Memory', value: 'content'},
+                        {title: 'Status', value: 'verified'},
+                        {title: 'Source', value: 'source'},
+                        {title: 'Actions', value: 'actions', sortable: false}
+                    ],
+                    edialog: false,
+                    eitem: {id: "", content: ""},
+                };
+            },
+
+            mounted() {
+                // Table triggers refresh via @update:options on load
+            },
+            delimiters: config.delimiters,
+
+            computed: {
+                eidialog_title() {
+                    return this.eitem.id ? 'Edit Memory' : 'New Memory';
+                }
+            },
+
+            methods: {
+                showSnack(message) {
+                    this.snackMessage = message;
+                    this.snackBar = true;
+                },
+
+                refresh(options) {
+                    if (options) {
+                        this.options = {
+                            ...this.options,
+                            page: options.page,
+                            itemsPerPage: options.itemsPerPage
+                        };
+                    }
+                    axios.get(`/api/memories?page=${this.options.page}&per_page=${this.options.itemsPerPage}&search=${this.search}`)
+                        .then(res => {
+                            this.items = res.data.items;
+                            this.itemsLength = res.data.total;
+                            if (res.data.perPage) this.options.itemsPerPage = res.data.perPage;
+                        })
+                        .catch(error => {
+                            console.error('Error fetching memories:', error);
+                            this.showSnack('Failed to load memories');
+                        });
+                },
+
+                createItem() {
+                    this.eitem = {id: "", content: ""};
+                    this.edialog = true;
+                },
+
+                editItem(item) {
+                    this.eitem = {...toRaw(item)};
+                    this.$nextTick(() => { this.edialog = true; });
+                },
+
+                saveItem() {
+                    if (this.eitem.id) {
+                        axios.post(`/api/memory/${this.eitem.id}`, {item: this.eitem})
+                            .then(res => { this.showSnack(res.data?.message); this.refresh(); })
+                            .catch(err => { this.showSnack(err.response?.data?.message || 'Error'); });
+                    } else {
+                        axios.post('/api/memory/', {item: this.eitem})
+                            .then(res => { this.showSnack(res.data?.message); this.refresh(); })
+                            .catch(err => { this.showSnack(err.response?.data?.message || 'Error'); });
+                    }
+                    this.edialog = false;
+                },
+
+                confirmItem(item) {
+                    axios.post(`/api/memory/${item.id}`, {item: {verified: true}})
+                        .then(res => { this.showSnack(res.data?.message); this.refresh(); })
+                        .catch(err => { this.showSnack(err.response?.data?.message || 'Error'); });
+                },
+
+                deleteItem(item) {
+                    if (confirm('Forget this memory? This cannot be undone.')) {
+                        axios.delete(`/api/memory/${item.id}`)
+                            .then(res => { this.showSnack(res.data?.message); this.refresh(); })
+                            .catch(err => { this.showSnack(err.response?.data?.message || 'Error'); });
+                    }
+                }
+            }
+        });
+
+        registerStkComponents(app);
+        app.use(vuetify).mount("#app");
+    </script>
+{% endblock %}

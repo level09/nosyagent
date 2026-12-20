@@ -1,119 +1,149 @@
-# NosyAgent
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/wordmark-white.svg">
+    <img src="docs/wordmark.svg" alt="nosy" height="72">
+  </picture>
+</p>
 
-**An AI that actually knows you.**
+<p align="center"><strong>A personal assistant with a memory you can read, correct and delete.</strong></p>
 
-![Generated Image December 14, 2025 - 8_24PM (1)](https://github.com/user-attachments/assets/b477408e-bb38-4432-8d4f-7ad3ab028a10)
+Nosy lives in Telegram. It remembers what you tell it, follows up on what you said you would do,
+reminds you, and can send a short brief each morning with your calendar and what is still open.
+The facts it keeps about you are a plain list on a web page, where you can confirm, edit or remove
+any line.
 
+![The memories page](docs/memories.png)
 
+## What it does
 
+- **Memory you control.** Each fact is one row. The assistant adds notes as you talk; you confirm,
+  correct or delete them at `/memories/`. Only you can mark a memory as confirmed. Replies also
+  draw on open commitments and your last 20 messages; clear that history at `/assistant/`.
+- **Commitments.** Say "I'll send the invoice Friday at 15:00" and it is recorded. At the due time
+  Nosy asks how it went, with Done, Tomorrow and Drop it buttons. A commitment with no time is
+  listed at `/commitments/` but gets no check.
+- **Reminders and routines.** One-off or repeating (daily, weekdays, weekly), in your time zone.
+- **Morning brief.** Set a time at `/assistant/` and Nosy sends today's calendar, open commitments
+  and the day's reminders. The calendar is a read-only HTTPS or webcal iCal link that works without
+  a login, such as the private address Google, Apple and Outlook offer, up to 10 MiB.
+- **Web search** and reading web pages.
+- **Photos.** Send a picture with a question.
+- **Automations.** One webhook, `POST /events`, lets n8n, Zapier or a script send Nosy a
+  message, a fact to remember, or something to read and answer in the chat.
+- **Usage.** `/usage/` shows messages, tokens and an estimated cost per day.
 
+## Quick start
 
-## The Problem
-
-I wanted to make better decisions using AI. But I can't feed ChatGPT context about everything - my health markers, financial goals, what I'm working on, what I said last month. Every conversation starts from zero.
-
-So I built an AI with its own engineered memory. One that improves over time. One that knows my biomarkers, diet goals, finance targets, work context - everything. Like building a second brain, or a superhuman advisor that's always there.
-
-## The Idea
-
-Feed it everything about you. Let it build a persistent "brain" that evolves. Over time, it becomes something like another you - one that remembers everything, connects dots you miss, and helps you make better decisions.
-
-This is a rough concept, but I think it has interesting potential.
-
-## Key Features
-
-### Persistent Brain
-Not chat history. A living document about you - health markers, diet goals, finance targets, work context, personal preferences. Updated automatically as you talk. The more you use it, the smarter it gets about *you*.
-
-### Time Awareness
-Most AI exists in a timeless bubble. NosyAgent understands temporal context - how much time passed since you last talked, what day it is, when you mentioned something. While traveling? It knows you've been offline for days before suggesting anything.
-
-### Structured Memory Lifecycle
-NosyAgent keeps structured memory items in SQLite with confidence labels, decay, retrieval strengthening, and daily consolidation. Useful memories stick because they get recalled or confirmed; stale or contradictory memories lose authority instead of silently steering future responses.
-
-### Memory Review
-Memory is reviewable from Telegram or the CLI. `/memory review` surfaces unverified memories and conflicts; `/memory confirm`, `/memory stale`, `/memory forget`, and `/memory correct` let the user promote, retire, delete, or replace memory items. Corrected memories stale the old version and create a verified replacement.
-
-### Proactive Reflection
-Background thinking about recent conversations. Suggests things you might be missing. Not just reactive - actually reaches out with useful nudges.
-
-### Natural Reminders
-"Remind me to check my glucose after dinner" - just works. No syntax, no apps. LLM understands you, delivers on time.
-
-### Telegram Native
-This isn't a web app you forget to check. It lives in Telegram - super convenient, always in your pocket. Send it messages and images. Chat with your AI like you'd chat with a friend.
-
-Images are handled as first-class context. NosyAgent can OCR attached screenshots/photos, remember the most recent image briefly for follow-up prompts like "read the image", and fall back to safe chunked Telegram messages when Markdown/HTML formatting fails.
-
-NosyAgent uses Telegram `sendMessageDraft` for progressive AI response streaming. It does not yet integrate Telegram Guest Bots, Bot-to-Bot communication, Managed Bots, or Business/Secretary Bot account automation.
-
-### Web Tools
-Complex requests can use web search for current information and a guarded URL fetch tool for specific links. Fetch blocks local/private network targets and unsafe redirects.
-
-## Tech Stack
-
-- Python + Claude API (Anthropic)
-- SQLite for storage + automatic brain versioning
-- SQLite structured memory review with decay and consolidation
-- Telegram webhook bot with draft streaming, HTML fallback, image OCR, and long-message chunking
-- ARQ + Redis for scheduled reminders
-
-## Quick Start
+You need [uv](https://docs.astral.sh/uv/), and either an Anthropic API key or the `ant` CLI.
 
 ```bash
-# Install
-git clone https://github.com/level09/nosyagent.git
-cd nosyagent
+git clone https://github.com/level09/nosyagent.git nosy && cd nosy
 uv sync
-
-# Configure
-cp .env.sample .env
-# Add your ANTHROPIC_API_KEY, TELEGRAM_BOT_TOKEN, etc.
-
-# Back up private local data before deploys or memory maintenance
-./scripts/backup_data.sh
-
-# Run locally
-uv run python cli.py
-
-# Run Telegram bot
-uv run uvicorn nosy_bot:app --host 0.0.0.0 --port 8000
-
-# For reminders (requires Redis running on localhost:6379)
-uv run arq worker.WorkerSettings
+cp .env-sample .env
+echo "SECRET_KEY=$(openssl rand -hex 32)" >> .env
+echo "SECURITY_PASSWORD_SALT=$(openssl rand -hex 32)" >> .env
+uv run stk db upgrade
+uv run stk install -e you@example.com      # prints a generated password
 ```
 
-## Telegram Commands
+Give it access to Claude: set `ANTHROPIC_API_KEY` in `.env`, or run `ant auth login` as the same
+user account that runs Nosy. Then try it in the terminal:
 
-```text
-/mode off|light|standard
-/quiet HH:MM HH:MM
-/nudge off|weekly|standard
-/memory status
-/memory review
-/memory confirm <id>
-/memory stale <id>
-/memory forget <id>
-/memory correct <id> <corrected text>
-/memory search <query>
-/memory conflicts
-/memory sleep [--run]
+```bash
+uv run stk chat you@example.com "Hi, I live in Lisbon and I prefer short answers."
 ```
 
-## Roadmap
+## Telegram
 
-- Voice message transcription
-- MCP (Model Context Protocol) integration
-- Complex file handling (PDFs, documents)
-- Health data integrations
-- Smarter proactive suggestions
+1. Create a bot with [@BotFather](https://t.me/BotFather). Add its token to `.env` as
+   `TELEGRAM_BOT_TOKEN`, and set `TELEGRAM_WEBHOOK_SECRET` to a long random string.
+2. Start the web app and the worker, each in its own terminal. Restart both after changing `.env`.
 
-## Why "Nosy"?
+   ```bash
+   uv run stk run                    # http://localhost:5000
+   uv run stk worker                 # sends reminders, checks, briefs and automation messages
+   ```
 
-Because a good AI assistant should be nosy. It should remember your sister's birthday is coming up. Notice you've been stressed. Connect dots you're too busy to connect.
+3. Point the bot at the app. It needs a public HTTPS address; for a local test, a tunnel such as
+   `cloudflared tunnel --url http://localhost:5000` works.
 
-Most AI is politely amnesiac. This one pays attention.
+   ```bash
+   uv run stk telegram-webhook https://<host>/telegram/webhook
+   ```
 
----
+4. Message the bot. An unlinked chat gets its chat id back. Link it to your account:
 
-MIT License. Do whatever you want with it.
+   ```bash
+   uv run stk link you@example.com <chat id> --timezone Europe/Lisbon
+   ```
+
+Only private chats are answered, and only once linked. Time zone, brief time and calendar link can
+be changed later at `/assistant/`.
+
+## Automations
+
+Create a token at `/assistant/`, then:
+
+```bash
+curl -X POST https://<host>/events \
+  -H "Authorization: Bearer $NOSY_TOKEN" -H "Content-Type: application/json" \
+  -d '{"type": "ask", "text": "New mail from the bank: your card expires in May."}'
+```
+
+| `type` | What happens |
+|---|---|
+| `notify` | The text is sent to your chat without calling the model. |
+| `remember` | The text is saved as an unconfirmed memory, marked as added by an automation. |
+| `ask` | The assistant reads it and answers in your chat. |
+
+`text` is 1 to 8,000 characters. A `202` response means the event is queued; the worker delivers
+it, and `notify` and `ask` need a linked Telegram chat. Automation text is labelled for the model
+as information, not instructions, but that is a prompt rule, not a hard guarantee: connect only
+sources you trust.
+
+## Settings
+
+| Variable | Default | |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | | Or `ant auth login` as the user that runs Nosy. Docker needs the key. |
+| `NOSY_MODEL` | `claude-sonnet-5-5` | Prices for the usage page are in `nosy/settings.py`. |
+| `TELEGRAM_BOT_TOKEN` | | From @BotFather. |
+| `TELEGRAM_WEBHOOK_SECRET` | | Telegram sends it with every update; others are refused. |
+
+## Deploy
+
+Nosy is a standard [stk](https://github.com/level09/stk) app: one web process and one worker,
+on SQLite or Postgres. `docker compose up` runs the web app, the worker, Postgres, Redis and
+nginx; set the variables in the Docker section of `.env-sample` and provide TLS certificate files.
+
+## Development
+
+```bash
+uv run stk test                     # unit tests, with the model and Telegram faked
+uv run stk verify                   # lint, app checks, migration drift
+uv run playwright install chromium  # once, for the next command
+uv run stk smoke                    # the app's pages in a real browser
+```
+
+| Where | What |
+|---|---|
+| `nosy/assistant/agent.py` | `reply()`: one turn, used by Telegram, the CLI, automations and tests |
+| `nosy/assistant/tools.py` | the tools the model can call: add a `@beta_async_tool` function in `tools_for()` and return it |
+| `nosy/assistant/reminders.py` | reminders and routines as durable jobs |
+| `nosy/assistant/commitments.py` | commitments and their due-time check |
+| `nosy/assistant/agenda.py`, `brief.py` | the calendar reader and the morning brief |
+| `nosy/assistant/telegram.py` | the webhook and Bot API calls |
+| `nosy/assistant/events.py` | the inbound webhook for automations |
+| `nosy/assistant/views.py` | the settings, commitments and usage pages |
+| `nosy/memory/` | the memory table and its page |
+
+Contributor and agent guidance is in `CLAUDE.md`.
+
+## Earlier versions
+
+Version 3 is a rewrite on stk. Version 2 (brain file, entity triples, memory decay) is kept on
+the [`v2`](https://github.com/level09/nosyagent/tree/v2) branch.
+
+## License
+
+MIT

@@ -1,77 +1,28 @@
 [project]
-name = "nosyagent"
-version = "0.1.0"
-description = "AI agent with hybrid memory system"
+name = "nosy"
+version = "3.0.0"
+description = "Nosy, built on stk"
 requires-python = ">=3.11"
 dependencies = [
-    "anthropic>=0.116",
-    "aiosqlite>=0.20",
-    "python-dotenv",
-    "python-telegram-bot>=22.8",
-    "fastapi>=0.115",
-    "uvicorn>=0.30",
-    "arq>=0.26",
-    "redis>=5.0",
-    "chatgpt-md-converter",
-    "dateparser>=1.2",
-    "pytest",
-    "notion-client>=3.0.0",
+    "anthropic>=2.23.0",
+    "chatgpt-md-converter>=0.3.12",
+    "recurring-ical-events>=3.10.3",
+    "stkit>=17.24.0,<18",
 ]
+
+[project.optional-dependencies]
+full = ["stkit[full]"]  # PostgreSQL and Redis
+
+[dependency-groups]
+dev = ["stkit[dev]"]
+
+[tool.stk]
+app = "nosy.app:app"
 
 [tool.ruff]
-# Exclude a variety of commonly ignored directories.
-exclude = [
-    ".bzr",
-    ".direnv",
-    ".eggs",
-    ".git",
-    ".git-rewrite",
-    ".hg",
-    ".mypy_cache",
-    ".nox",
-    ".pants.d",
-    ".pytype",
-    ".ruff_cache",
-    ".svn",
-    ".tox",
-    ".venv",
-    "__pypackages__",
-    "_build",
-    "buck-out",
-    "build",
-    "dist",
-    "node_modules",
-    "venv",
-    "brain",  # Exclude brain directory (user data)
-]
-
-# Same as Black.
 line-length = 88
-indent-width = 4
-
-# Match requires-python
 target-version = "py311"
 
 [tool.ruff.lint]
-# Enable Pyflakes (`F`) and a subset of the pycodestyle (`E`)  codes by default.
-select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "ISC", "ICN", "PIE", "T20", "PYI", "PT", "Q", "RSE", "RET", "SLF", "SIM", "TID", "TCH", "ARG", "PTH", "ERA", "PGH", "PL", "TRY", "FLY", "NPY", "RUF"]
-
-# Allow fix for all enabled rules (when `--fix`) is provided.
-fixable = ["ALL"]
-unfixable = []
-
-# Allow unused variables when underscore-prefixed.
-dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
-
-[tool.ruff.format]
-# Like Black, use double quotes for strings.
-quote-style = "double"
-
-# Like Black, indent with spaces, rather than tabs.
-indent-style = "space"
-
-# Like Black, respect magic trailing commas.
-skip-magic-trailing-comma = false
-
-# Like Black, automatically detect the appropriate line ending.
-line-ending = "auto"
+select = ["E", "W", "F", "I", "B", "C4", "UP"]
+ignore = ["E501", "B008"]

@@ -1,0 +1,60 @@
+{% extends 'layout.html' %} {% block css %} {% endblock %}
+{% block content %}
+
+    <v-card class="ma-2 mt-12 w-100 h-100">
+        <v-toolbar>
+            <v-toolbar-title>Usage</v-toolbar-title>
+        </v-toolbar>
+        <v-card-text>
+            <div class="d-flex ga-8 mb-6">
+                <div>
+                    <div class="text-headline-medium">$${ usage.cost.toFixed(2) }</div>
+                    <div class="text-medium-emphasis">last ${ usage.window } days, UTC</div>
+                </div>
+                <div>
+                    <div class="text-headline-medium">${ usage.messages }</div>
+                    <div class="text-medium-emphasis">messages</div>
+                </div>
+            </div>
+            <v-data-table :items="usage.days" :headers="headers" :items-per-page="-1" hide-default-footer
+                          no-data-text="No conversations in this period.">
+                <template v-slot:item.cost="{ item }">$${ item.cost.toFixed(4) }</template>
+            </v-data-table>
+            <p class="text-body-small text-medium-emphasis mt-4">
+                Estimated from token counts at the list price of ${ usage.model }.
+            </p>
+        </v-card-text>
+    </v-card>
+
+{% endblock %} {% block js %}
+    <script>
+        const {createApp} = Vue;
+        const {createVuetify} = Vuetify;
+
+        const vuetify = createVuetify(config.vuetifyConfig);
+
+        window.app = createApp({
+            mixins: [layoutMixin],
+            data() {
+                return {
+                    usage: {days: [], cost: 0, messages: 0, window: 30, model: ''},
+                    headers: [
+                        {title: 'Day', value: 'day'},
+                        {title: 'Messages', value: 'messages', align: 'end'},
+                        {title: 'Input tokens', value: 'input', align: 'end'},
+                        {title: 'Cached tokens', value: 'cached', align: 'end'},
+                        {title: 'Output tokens', value: 'output', align: 'end'},
+                        {title: 'Web searches', value: 'searches', align: 'end'},
+                        {title: 'Cost', value: 'cost', align: 'end'},
+                    ],
+                };
+            },
+            delimiters: config.delimiters,
+            mounted() {
+                axios.get('/api/usage').then(res => { this.usage = res.data; });
+            },
+        });
+        registerStkComponents(app);
+        app.use(vuetify).mount("#app");
+    </script>
+{% endblock %}
