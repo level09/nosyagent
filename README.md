@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><strong>A personal assistant with a memory you can read, correct and delete.</strong></p>
+<p align="center"><strong>A personal assistant with a memory you can read, correct and delete.</strong><br>Built with <a href="https://pypi.org/project/stkit/">stkit</a>.</p>
 
 Nosy lives in Telegram. It remembers what you tell it, follows up on what you said you would do,
 reminds you, and can send a short brief each morning with your calendar and what is still open.
@@ -112,7 +112,7 @@ sources you trust.
 
 ## Deploy
 
-Nosy is a standard [stk](https://github.com/level09/stk) app: one web process and one worker,
+Nosy is a standard [stkit](https://pypi.org/project/stkit/) app: one web process and one worker,
 on SQLite or Postgres. `docker compose up` runs the web app, the worker, Postgres, Redis and
 nginx; set the variables in the Docker section of `.env-sample` and provide TLS certificate files.
 
@@ -141,7 +141,7 @@ Contributor and agent guidance is in `CLAUDE.md`.
 
 ## Earlier versions
 
-Version 3 is a rewrite on stk. Version 2 (brain file, entity triples, memory decay) is kept on
+Version 3 is a rewrite on stkit. Version 2 (brain file, entity triples, memory decay) is kept on
 the [`v2`](https://github.com/level09/nosyagent/tree/v2) branch.
 
 ## License
