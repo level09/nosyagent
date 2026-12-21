@@ -1,13 +1,13 @@
 [project]
 name = "nosy"
-version = "3.0.0"
+version = "3.0.1"
 description = "Nosy, built on stk"
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=2.23.0",
     "chatgpt-md-converter>=0.3.12",
     "recurring-ical-events>=3.10.3",
-    "stkit>=17.24.0,<18",
+    "stkit>=17.26.0,<18",
 ]
 
 [project.optional-dependencies]

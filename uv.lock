@@ -1240,7 +1240,7 @@ wheels = [
 
 [[package]]
 name = "nosy"
-version = "3.0.0"
+version = "3.0.1"
 source = { virtual = "." }
 dependencies = [
     { name = "anthropic" },
@@ -1264,7 +1264,7 @@ requires-dist = [
     { name = "anthropic", specifier = ">=2.23.0" },
     { name = "chatgpt-md-converter", specifier = ">=0.3.12" },
     { name = "recurring-ical-events", specifier = ">=3.10.3" },
-    { name = "stkit", specifier = ">=17.24.0,<18" },
+    { name = "stkit", specifier = ">=17.26.0,<18" },
     { name = "stkit", extras = ["full"], marker = "extra == 'full'" },
 ]
 provides-extras = ["full"]
@@ -2287,7 +2287,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.25.0"
+version = "17.26.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -2318,9 +2318,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/d4/15d8eec16375a2fec198fc7763b737e882e7f203f5f8f7c603ab4b3b5ee8/stkit-17.25.0.tar.gz", hash = "sha256:1dc4e4014d1b6fdd69b8eb899cac9fc3499eb0b1d238a3864fab16dda0669aa3", size = 2048861, upload-time = "2026-12-20T13:24:58.418Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/37/2c/813edf35e9b3063c0d8e3ebe7973ca7afe8bbd675467fd074e54374a949a/stkit-17.26.0.tar.gz", hash = "sha256:a23d524173440c475fa247dba3f014f3824352f6e7d137f840a8b6a18a0956b2", size = 2050096, upload-time = "2026-12-20T22:26:04.888Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8c/d1/ae7bf5f9b5e01c0676315756871c165fa5e5b59afb78fa8c4622c9840904/stkit-17.25.0-py3-none-any.whl", hash = "sha256:c72ea6b767d8191774ee6e835ffa81b3d80811a5e951ec55efdc05e63e728272", size = 1945912, upload-time = "2026-12-20T13:24:56.57Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/27/92e72b04460569da80ebb892a9128a37284b89a503226ad1ca8a05a27824/stkit-17.26.0-py3-none-any.whl", hash = "sha256:61d3953cf9bc4d4568ed9d38bbfafbb28c530103b861f8ece6d46224a0a055be", size = 1946778, upload-time = "2026-12-20T22:26:02.867Z" },
 ]
 
 [package.optional-dependencies]

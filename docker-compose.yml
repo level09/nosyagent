@@ -69,6 +69,9 @@ services:
       website:
         condition: service_healthy
     command: ["python", "-m", "stk", "worker"]
+    # The image healthcheck probes the web port, which the worker never opens.
+    healthcheck:
+      disable: true
     env_file:
       - .env
     environment:
